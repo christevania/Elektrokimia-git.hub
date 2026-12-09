@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab Interaksi Kimia</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9f1f2;--panel:#fff;--ink:#12303a;--line:#b9cfd3;--copper:#b4561f;--water:#bfe3ea;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d2229;--panel:#143039;--ink:#e4f2f3;--line:#2e525c;--copper:#f0955a;--water:#1d4c5a;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Atkinson Hyperlegible",system-ui,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:24px 18px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15}
+h1{font-size:clamp(2.2rem,7vw,4rem);margin:0 0 8px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}
+button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:99px;padding:7px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1.2fr 1fr;gap:24px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.stage{background:var(--panel);border-radius:20px;padding:14px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--ink);font-size:14px}
+input[type=range]{width:100%;accent-color:var(--copper)}
+.hasil{font-weight:700;color:var(--copper);min-height:3.3em}
+.rumus{background:var(--panel);border-left:5px solid var(--copper);padding:8px 14px;overflow-x:auto}
+details{border-bottom:1px solid var(--line);padding:8px 0}
+summary{cursor:pointer;font-weight:700}
+.kuis button{display:block;margin:8px 0;text-align:left;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lab Interaksi Kimia</h1>
+<p>Pilih percobaan, geser pengaturnya, amati partikelnya, lalu baca materinya.</p>
+<nav id="menu" aria-label="Daftar percobaan"></nav>
+<main class="grid">
+  <section class="stage">
+    <svg id="svg" viewBox="0 0 500 340" role="img"></svg>
+    <label for="geser" id="label"></label>
+    <input type="range" id="geser">
+    <div class="hasil" id="hasil" aria-live="polite"></div>
+    <button id="jeda"></button>
+  </section>
+  <article>
+    <h2 id="judul"></h2>
+    <div id="materi"></div>
+    <h3>Cek pemahaman</h3>
+    <div class="kuis" id="kuis"></div>
+    <p id="umpan" aria-live="polite"></p>
+  </article>
+</main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const rect=(x,y,w,h,f,r=4)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
+const teks=(x,y,t)=>`<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
+const kabel=d=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="3"/>`;
+const bak=(x,w,f='var(--water)')=>rect(x,140,w,170,f,14);
+const baterai=kabel('M130 100V45H215M285 45H370V100')+rect(215,25,70,40,'#e0a526')+teks(250,20,'(+)  Baterai  (−)');
+
+/* p = partikel: [x1,y1,x2,y2,warna,jumlah] */
+const LAB=[
+{nama:'Elektroplating',label:'Waktu pelapisan (menit), arus 2 A',min:0,max:60,awal:20,
+ gambar:v=>bak(60,380)+baterai+rect(115,100,30,170,'#c8702f')+rect(362-v/10,100,16+v/5,170,'#c8702f')+rect(366,100,8,170,'#8c969c')+teks(130,330,'Anode: tembaga')+teks(370,330,'Katode: besi')+teks(250,165,'Larutan CuSO₄'),
+ p:[[150,220,350,220,'#2c8fd6',12],[360,45,290,45,'#e0a526',3]],
+ hasil:v=>`Tembaga yang menempel: ${(63.5*2*v*60/(2*96485)).toFixed(2)} gram`,
+ intro:'Elektroplating adalah pelapisan logam pada suatu benda memakai arus listrik searah. Tujuannya mencegah karat dan memperindah benda.',
+ rumus:'Anode (+): Cu → Cu²⁺ + 2e⁻<br>Katode (−): Cu²⁺ + 2e⁻ → Cu',
+ bab:[['Cara kerja','Benda yang dilapisi dipasang di katode, logam pelapis di anode. Larutan elektrolit mengandung ion logam pelapis. Anode melarut, lalu ion Cu²⁺ mengendap di permukaan benda.'],['Hukum Faraday','Massa endapan: m = (Ar × I × t) / (n × F). Ar Cu = 63,5, I = arus (A), t = waktu (detik), n = 2, F = 96.485 C/mol. Angka simulasi mengandaikan efisiensi 100%.'],['Contoh sehari-hari','Krom pada bagian motor, emas atau perak pada perhiasan, dan nikel pada keran air.']],
+ tanya:'Benda yang akan dilapisi dipasang di…',opsi:['Anode','Katode','Baterai kutub positif'],benar:1},
+{nama:'Elektrolisis air',label:'Lama elektrolisis',min:0,max:100,awal:40,
+ gambar:v=>bak(60,380)+baterai+rect(120,100,20,180,'#59656b')+rect(360,100,20,180,'#59656b')+rect(160,140,40,v*.6,'#f08a8a')+rect(300,140,40,v*1.2,'#f5d76e')+teks(130,330,'Anode: O₂')+teks(370,330,'Katode: H₂'),
+ p:[[135,275,180,150,'#f08a8a',5],[365,275,320,150,'#f5d76e',10]],
+ hasil:v=>`Gas O₂: ${(v/2).toFixed(0)} mL, gas H₂: ${v} mL (perbandingan 1 : 2)`,
+ intro:'Elektrolisis air menguraikan air menjadi gas hidrogen dan oksigen dengan energi listrik.',
+ rumus:'2H₂O → 2H₂ + O₂<br>Katode: 4H⁺ + 4e⁻ → 2H₂<br>Anode: 2H₂O → O₂ + 4H⁺ + 4e⁻',
+ bab:[['Mengapa perlu elektrolit?','Air murni sangat sulit menghantarkan listrik, sehingga ditambah sedikit asam sulfat encer.'],['Volume gas','Pada suhu dan tekanan sama, volume H₂ dua kali volume O₂, sesuai koefisien reaksi.'],['Kegunaan','Menghasilkan hidrogen untuk bahan bakar dan industri.']],
+ tanya:'Gas yang terbentuk di katode adalah…',opsi:['Oksigen','Hidrogen','Klorin'],benar:1},
+{nama:'Sel volta',label:'Hambatan lampu: geser untuk mengatur laju elektron',min:1,max:10,awal:5,
+ gambar:v=>bak(50,160)+bak(290,160,'#68b5e8')+kabel('M120 100V45H380V100')+kabel('M180 180V110H320V180')+`<circle cx="250" cy="45" r="22" fill="#ffd54a" opacity="${1.1-v/11}"/>`+rect(105,100,30,170,'#8c969c')+rect(365,100,30,170,'#c8702f')+teks(130,330,'Zn (anode, −)')+teks(370,330,'Cu (katode, +)')+teks(250,103,'Jembatan garam'),
+ p:[[120,45,380,45,'#e0a526',7],[135,220,180,260,'#8c969c',4],[320,260,365,220,'#2c8fd6',4]],
+ hasil:v=>`Potensial sel standar: +1,10 V. Lampu ${v<5?'terang':'redup'}.`,
+ intro:'Sel volta mengubah energi reaksi redoks spontan menjadi energi listrik. Inilah dasar kerja baterai.',
+ rumus:'Zn + Cu²⁺ → Zn²⁺ + Cu<br>E°sel = 0,34 − (−0,76) = 1,10 V',
+ bab:[['Aliran elektron','Elektron mengalir lewat kabel dari Zn ke Cu. Zn teroksidasi, Cu²⁺ tereduksi.'],['Jembatan garam','Menjaga kenetralan muatan: anion menuju sisi Zn, kation menuju sisi Cu.'],['Cara mengingat','KPAN: Katode Positif, Anode Negatif (pada sel volta). Pada elektrolisis, tandanya terbalik.']],
+ tanya:'Pada sel Zn–Cu, elektron mengalir dari…',opsi:['Cu ke Zn','Zn ke Cu','Jembatan garam ke lampu'],benar:1},
+{nama:'Korosi besi',label:'Lama besi terkena air dan udara (hari)',min:0,max:30,awal:10,
+ gambar:v=>rect(60,220,380,80,'#8c969c')+`<path d="M130 220Q250 70 370 220Z" fill="var(--water)"/><ellipse cx="250" cy="220" rx="${v*3.5}" ry="${v*.7}" fill="#a4481c"/>`+teks(250,130,'Tetes air')+teks(250,270,'Besi (Fe)')+teks(80,60,'Udara (O₂)'),
+ p:[[80,70,190,195,'#f08a8a',5],[250,235,250,190,'#8c969c',5]],
+ hasil:v=>v?`Hari ke-${v}: ${v<10?'bercak karat mulai muncul':'karat makin meluas'} (ilustrasi)`:'Besi masih bersih',
+ intro:'Korosi adalah kerusakan logam akibat reaksi redoks dengan lingkungannya. Pada besi, hasilnya disebut karat.',
+ rumus:'Anode: Fe → Fe²⁺ + 2e⁻<br>Katode: O₂ + 2H₂O + 4e⁻ → 4OH⁻<br>Karat: Fe₂O₃·xH₂O',
+ bab:[['Syarat dan pemercepat','Besi berkarat bila ada oksigen dan air. Garam dan asam mempercepat prosesnya.'],['Pencegahan','Pengecatan, pelumasan, elektroplating, galvanisasi (lapis seng), dan paduan baja tahan karat.'],['Proteksi katodik','Logam yang lebih reaktif, misalnya Mg, dikorbankan agar besi tidak teroksidasi.']],
+ tanya:'Dua zat yang diperlukan agar besi berkarat…',opsi:['Nitrogen dan minyak','Oksigen dan air','Helium dan pasir'],benar:1},
+{nama:'Asam dan basa',label:'Volume NaOH 0,1 M yang diteteskan (mL)',min:0,max:50,awal:10,
+ gambar:v=>rect(238,20,24,100,'var(--water)')+teks(310,60,'NaOH')+bak(140,220,v>25?'#e0569b':'var(--water)')+teks(250,330,'25 mL HCl 0,1 M + fenolftalein'),
+ p:[[250,120,250,145,'#2c8fd6',3]],
+ hasil:v=>{const n=(2.5-v*.1)/1000/((25+v)/1000);const ph=Math.abs(v-25)<.01?7:n>0?-Math.log10(n):14+Math.log10(-n);return `pH ≈ ${ph.toFixed(2)} (${v<25?'asam':v>25?'basa':'titik ekuivalen'})`},
+ intro:'Netralisasi adalah reaksi asam dengan basa yang menghasilkan garam dan air.',
+ rumus:'HCl + NaOH → NaCl + H₂O<br>Ion bersih: H⁺ + OH⁻ → H₂O',
+ bab:[['Titrasi','Larutan yang konsentrasinya diketahui diteteskan untuk mencari konsentrasi larutan lain.'],['Indikator','Fenolftalein tidak berwarna dalam asam dan berwarna merah muda dalam basa (sekitar pH 8,2 ke atas).'],['Titik ekuivalen','Tercapai saat mol H⁺ sama dengan mol OH⁻. Di percobaan ini, pada 25 mL NaOH.']],
+ tanya:'Hasil netralisasi HCl dengan NaOH adalah…',opsi:['NaCl dan air','Gas klorin','Logam natrium'],benar:0}
+];
+
+let aktif,t=0,jalan=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const g=$('geser');
+
+function lukis(){
+  const v=+g.value;
+  $('svg').innerHTML=aktif.gambar(v)+'<g id="partikel"></g>';
+  $('hasil').textContent=aktif.hasil(v);
+  titik();
+}
+function titik(){
+  const diam=+g.value===0;
+  $('partikel').innerHTML=diam?'':aktif.p.map(([a,b,c,d,w,n])=>Array.from({length:n},(_,i)=>{
+    const k=(t+i/n)%1;
+    return `<circle cx="${a+(c-a)*k}" cy="${b+(d-b)*k+Math.sin(i*5)*(a===c?0:8)}" r="5" fill="${w}"/>`;
+  }).join('')).join('');
+}
+function pilih(i){
+  aktif=LAB[i];
+  [...$('menu').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  g.min=aktif.min;g.max=aktif.max;g.value=aktif.awal;
+  $('label').textContent=aktif.label;
+  $('judul').textContent=aktif.nama;
+  $('svg').setAttribute('aria-label','Simulasi '+aktif.nama);
+  $('materi').innerHTML=`<p>${aktif.intro}</p><p class="rumus">${aktif.rumus}</p>`+aktif.bab.map(([j,isi])=>`<details><summary>${j}</summary><p>${isi}</p></details>`).join('');
+  $('umpan').textContent='';
+  $('kuis').innerHTML=`<p>${aktif.tanya}</p>`;
+  aktif.opsi.forEach((o,j)=>{
+    const b=document.createElement('button');
+    b.textContent=o;
+    b.onclick=()=>$('umpan').textContent=j===aktif.benar?'✅ Benar, bagus!':'❌ Belum tepat. Baca lagi materinya, lalu coba lagi.';
+    $('kuis').appendChild(b);
+  });
+  lukis();
+}
+LAB.forEach((l,i)=>{
+  const b=document.createElement('button');
+  b.textContent=l.nama;b.onclick=()=>pilih(i);
+  $('menu').appendChild(b);
+});
+const tombol=()=>$('jeda').textContent=jalan?'Jeda animasi':'Jalankan animasi';
+$('jeda').onclick=()=>{jalan=!jalan;tombol()};
+g.oninput=lukis;
+tombol();pilih(0);
+(function gerak(){
+  if(jalan){t=(t+.003*(aktif.nama==='Sel volta'?(11-g.value)/4:1))%1;titik()}
+  requestAnimationFrame(gerak);
+})();
+</script>
+</body>
+</html>
